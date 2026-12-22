@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Smart Travel Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>AI Smart Travel Planner</h1>
+        <p class="brand-subtitle" title="Smart itinerary planning">Smart itinerary planning</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="tooltip-wrap" id="save-trip-wrap" data-tooltip="Generate a plan first">
+        <button id="btn-save-trip" class="btn btn-sm btn-save-disabled" type="button" disabled aria-describedby="save-trip-tooltip">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>Save Trip</span>
+        </button>
+        <span id="save-trip-tooltip" class="tooltip-bubble" role="tooltip">Generate a plan first</span>
+      </div>
+
+      <button id="btn-saved-drawer" class="btn btn-sm btn-ghost" type="button">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>Saved Trips (<span id="saved-count">0</span>)</span>
+      </button>
+
+      <button id="btn-theme-toggle" class="btn btn-sm btn-ghost btn-icon-only" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg id="theme-icon-moon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="theme-icon-sun" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+
+      <!-- Auth Actions (Logged out) -->
+      <div id="auth-guest-actions" class="auth-actions">
+        <button id="btn-open-login" class="btn btn-sm btn-ghost" type="button">Log in</button>
+        <button id="btn-open-signup" class="btn btn-sm btn-primary" type="button">Sign up</button>
+      </div>
+
+      <!-- Account Menu (Logged in) -->
+      <div id="account-menu-wrap" class="account-menu-wrap hidden">
+        <button id="btn-account-menu" class="btn btn-sm btn-ghost" type="button" aria-expanded="false" aria-haspopup="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="account-display-name" class="account-name">Account</span>
+          <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div id="account-dropdown" class="account-dropdown hidden" role="menu">
+          <div class="account-dropdown-header">
+            <strong id="account-dropdown-name"></strong>
+            <span id="account-dropdown-email" class="small muted"></span>
+          </div>
+          <button id="btn-account-settings" class="dropdown-item" type="button" role="menuitem">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Account settings
+          </button>
+          <button id="btn-logout" class="dropdown-item" type="button" role="menuitem">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Log out
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Sidebar: Trip Input Form -->
+    <aside class="panel sidebar">
+      <h2>Trip Details</h2>
+      <form id="trip-form" novalidate>
+        <div class="field">
+          <label for="start-city-search">Starting City</label>
+          <div class="combobox" id="start-city-combobox">
+            <input
+              type="text"
+              id="start-city-search"
+              class="combobox-input"
+              placeholder="Search starting city..."
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="start-city-listbox"
+            />
+            <button type="button" id="start-city-toggle" class="combobox-toggle" aria-label="Show starting cities" tabindex="-1">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <ul id="start-city-listbox" class="combobox-list hidden" role="listbox"></ul>
+          </div>
+          <p id="err-start-city" class="field-error hidden" role="alert"></p>
+        </div>
+
+        <div class="field">
+          <label for="preferred-dest">Preferred Destination</label>
+          <select id="preferred-dest">
+            <option value="">Let AI Recommend Best Match</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="budget">Total Budget</label>
+          <div class="currency-input-wrap">
+            <span class="currency-prefix" aria-hidden="true">₹</span>
+            <input
+              type="text"
+              inputmode="numeric"
+              id="budget"
+              value="30,000"
+              aria-describedby="budget-warning err-budget"
+              required
+            />
+          </div>
+          <p id="budget-warning" class="field-warning hidden" role="status"></p>
+          <p id="err-budget" class="field-error hidden" role="alert"></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="days">Days</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" id="days-dec" aria-label="Decrease days">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <input type="number" id="days" min="1" max="14" value="4" required />
+              <button type="button" class="stepper-btn" id="days-inc" aria-label="Increase days">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <p id="err-days" class="field-error hidden" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="travellers">Travellers</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" id="travellers-dec" aria-label="Decrease travellers">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <input type="number" id="travellers" min="1" max="20" value="2" required />
+              <button type="button" class="stepper-btn" id="travellers-inc" aria-label="Increase travellers">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <p id="err-travellers" class="field-error hidden" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label id="interests-label">Interests</label>
+            <span id="interests-hint" class="field-hint">Select at least one, up to 3</span>
+          </div>
+          <div id="interests-grid" class="chip-grid" role="group" aria-labelledby="interests-label"></div>
+          <p id="err-interests" class="field-error hidden" role="alert"></p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="btn-generate">
+          <span class="btn-spinner hidden" id="generate-spinner" aria-hidden="true"></span>
+          <svg class="icon" id="generate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          <span id="generate-label">Generate Smart Itinerary</span>
+        </button>
+
+        <div id="plan-error-banner" class="error-banner hidden" role="alert">
+          <span id="plan-error-text"></span>
+          <button type="button" id="btn-retry-plan" class="btn btn-sm btn-ghost">Retry</button>
+        </div>
+      </form>
+
+      <!-- Travel Chatbot -->
+      <section class="chatbot-box" id="chatbot-box">
+        <div class="chatbot-header">
+          <div class="chatbot-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <h3>AI Travel Assistant</h3>
+          </div>
+          <span id="chat-status-badge" class="status-badge status-idle">Generate a plan to start chatting</span>
+        </div>
+
+        <!-- Compact placeholder before a plan exists -->
+        <div id="chat-placeholder" class="chat-placeholder">
+          <p class="small muted">Once your itinerary is ready, ask questions about routes, budget, daily activities, or local food.</p>
+        </div>
+
+        <!-- Expanded chat once a plan exists -->
+        <div id="chat-active-area" class="chat-active-area hidden">
+          <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+          <div class="quick-replies" id="quick-replies" aria-label="Suggested questions">
+            <button type="button" class="quick-chip" data-q="Tell me about the route">Route</button>
+            <button type="button" class="quick-chip" data-q="Break down my budget">Budget</button>
+            <button type="button" class="quick-chip" data-q="What is planned for Day 2?">Day 2</button>
+            <button type="button" class="quick-chip" data-q="What local food should we try?">Local food</button>
+            <button type="button" class="quick-chip" data-q="Why did AI rules recommend this?">AI rules</button>
+          </div>
+
+          <form id="chat-form" class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Ask about route, budget, Day 2..." autocomplete="off" aria-label="Message AI Travel Assistant" />
+            <button type="submit" class="btn btn-primary btn-send">Send</button>
+          </form>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Workspace -->
+    <section class="workspace">
+      <!-- Empty State -->
+      <div id="empty-state" class="panel empty-state">
+        <div class="empty-illustration" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        </div>
+        <h2>Plan Your Next Journey</h2>
+        <p>
+          Choose your starting city, budget, days, travellers, and up to three interests.
+          Our knowledge-based recommender, BFS/DFS route search, and itinerary builder will organize your trip.
+        </p>
+        <div class="lab-pills">
+          <span>Knowledge Representation</span>
+          <span>Rule-Based AI</span>
+          <span>BFS &amp; DFS Search</span>
+          <span>Budget Estimator</span>
+        </div>
+      </div>
+
+      <!-- Results Dashboard -->
+      <div id="results-view" class="results hidden">
+        <!-- Hero Banner -->
+        <div class="panel hero-card">
+          <div>
+            <div class="hero-kicker" id="hero-region"></div>
+            <h2 id="hero-title"></h2>
+            <p id="hero-tagline" class="muted"></p>
+            <div class="hero-meta" id="hero-meta"></div>
+          </div>
+          <div class="hero-tip" id="hero-tip"></div>
+        </div>
+
+        <!-- Tabs -->
+        <nav class="tabs" role="tablist" aria-label="Trip sections">
+          <button class="tab active" data-tab="itinerary" role="tab" aria-selected="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Smart Itinerary
+          </button>
+          <button class="tab" data-tab="routes" role="tab" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            Route Search (BFS &amp; DFS)
+          </button>
+          <button class="tab" data-tab="budget" role="tab" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Budget Estimator
+          </button>
+          <button class="tab" data-tab="recommendations" role="tab" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            AI Recommendations &amp; Rules
+          </button>
+        </nav>
+
+        <!-- Tab 1: Itinerary -->
+        <div id="tab-itinerary" class="tab-panel active">
+          <div id="itinerary-list" class="itinerary-grid"></div>
+        </div>
+
+        <!-- Tab 2: Route Planning -->
+        <div id="tab-routes" class="tab-panel">
+          <div class="route-grid">
+            <div class="panel">
+              <div class="map-toolbar">
+                <div>
+                  <h3>Interactive Route Map</h3>
+                  <p class="muted small">OpenStreetMap with BFS route polyline &amp; city markers.</p>
+                </div>
+                <div class="map-toggle">
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-view-map">Live Map</button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btn-view-graph">BFS Graph</button>
+                </div>
+              </div>
+              <form id="geocode-form" class="geocode-bar">
+                <input type="text" id="geocode-input" placeholder="Locate any Indian city on map (e.g. Shimla, Kochi)..." />
+                <button type="submit" class="btn btn-ghost">Locate</button>
+              </form>
+              <div id="leaflet-map" class="leaflet-map"></div>
+              <svg id="route-graph" viewBox="0 0 720 560" class="graph-svg hidden"></svg>
+            </div>
+            <div class="route-details">
+              <div class="panel" id="bfs-card"></div>
+              <div class="panel" id="dfs-card"></div>
+              <div class="panel" id="cheapest-card"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Budget Estimator -->
+        <div id="tab-budget" class="tab-panel">
+          <div class="panel" id="budget-summary-card"></div>
+          <div class="tier-grid" id="tier-comparisons"></div>
+        </div>
+
+        <!-- Tab 4: Knowledge-Based Recommendations -->
+        <div id="tab-recommendations" class="tab-panel">
+          <div id="recommendations-list" class="rec-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Saved Trips Modal -->
+  <div id="saved-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="saved-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="saved-modal-title">Saved Trips</h3>
+        <button id="btn-close-saved" class="btn btn-sm btn-ghost btn-icon-only" type="button" aria-label="Close saved trips">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="saved-trips-list" class="saved-list"></div>
+    </div>
+  </div>
+
+  <!-- Save Trip Modal -->
+  <div id="save-title-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="save-title-heading">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="save-title-heading">Save Trip to Journal</h3>
+        <button id="btn-close-save-title" class="btn btn-sm btn-ghost btn-icon-only" type="button" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="save-title-form">
+        <div class="field">
+          <label for="save-trip-title-input">Trip Title</label>
+          <input type="text" id="save-trip-title-input" maxlength="120" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-save-title" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Trip</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Login / Sign Up / Password Reset) -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="auth-modal-title">Log in</h3>
+        <button id="btn-close-auth" class="btn btn-sm btn-ghost btn-icon-only" type="button" aria-label="Close authentication dialog">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <p id="auth-context-note" class="auth-context-note hidden"></p>
+      <p id="auth-error" class="field-error hidden" role="alert"></p>
+      <p id="auth-success" class="field-success hidden" role="status"></p>
+
+      <!-- Login Form -->
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="btn-login-submit">Log in</button>
+        <div class="auth-links">
+          <button type="button" class="link-btn" id="btn-switch-forgot">Forgot password?</button>
+          <button type="button" class="link-btn" id="btn-switch-signup">Create an account</button>
+        </div>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signup-form" class="hidden" novalidate>
+        <div class="field">
+          <label for="signup-name">Name <span class="muted">(Optional)</span></label>
+          <input type="text" id="signup-name" autocomplete="name" maxlength="80" />
+        </div>
+        <div class="field">
+          <label for="signup-email">Email</label>
+          <input type="email" id="signup-email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="signup-password">Password</label>
+          <input type="password" id="signup-password" autocomplete="new-password" minlength="8" required />
+          <div class="strength-row">
+            <div class="strength-track"><div id="strength-bar" class="strength-bar"></div></div>
+            <span id="strength-label" class="small muted">At least 8 characters</span>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="btn-signup-submit">Create Account</button>
+        <div class="auth-links">
+          <span>Already have an account?</span>
+          <button type="button" class="link-btn" id="btn-switch-login">Log in</button>
+        </div>
+      </form>
+
+      <!-- Forgot Password Form -->
+      <form id="forgot-form" class="hidden" novalidate>
+        <p class="small muted" style="margin-bottom: 12px;">Enter your email address to request a password reset token.</p>
+        <div class="field">
+          <label for="forgot-email">Email</label>
+          <input type="email" id="forgot-email" autocomplete="email" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Request Reset</button>
+        <div class="auth-links">
+          <button type="button" class="link-btn" id="btn-switch-reset-token">Have a reset token?</button>
+          <button type="button" class="link-btn" id="btn-back-login-1">Back to log in</button>
+        </div>
+      </form>
+
+      <!-- Reset Password Form -->
+      <form id="reset-form" class="hidden" novalidate>
+        <div class="field">
+          <label for="reset-token">Reset Token</label>
+          <input type="text" id="reset-token" required />
+        </div>
+        <div class="field">
+          <label for="reset-password">New Password</label>
+          <input type="password" id="reset-password" autocomplete="new-password" minlength="8" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Update Password</button>
+        <div class="auth-links">
+          <button type="button" class="link-btn" id="btn-back-login-2">Back to log in</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LocalStorage Migration Modal -->
+  <div id="migrate-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="migrate-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="migrate-title">Import Saved Trips</h3>
+      </div>
+      <p class="small" style="margin-bottom: 16px;">
+        We found <strong id="migrate-count">0</strong> saved trip(s) stored in this browser. Would you like to import them into your private account and clear browser storage?
+      </p>
+      <div class="modal-footer">
+        <button type="button" id="btn-migrate-skip" class="btn btn-ghost">Discard local data</button>
+        <button type="button" id="btn-migrate-confirm" class="btn btn-primary">Import trips</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="settings-title">Account Settings</h3>
+        <button id="btn-close-settings" class="btn btn-sm btn-ghost btn-icon-only" type="button" aria-label="Close settings">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="settings-profile">
+        <div class="small muted">Signed in as</div>
+        <strong id="settings-name"></strong>
+        <div id="settings-email" class="small muted"></div>
+      </div>
+      <hr class="divider" />
+      <div class="danger-zone">
+        <h4>Delete Account &amp; Data</h4>
+        <p class="small muted">This permanently deletes your account, active sessions, and all saved trips. This cannot be undone.</p>
+        <form id="delete-account-form" novalidate>
+          <div class="field">
+            <label for="delete-account-password">Confirm with your password</label>
+            <input type="password" id="delete-account-password" autocomplete="current-password" required />
+          </div>
+          <p id="delete-account-error" class="field-error hidden" role="alert"></p>
+          <button type="submit" class="btn btn-danger btn-full">Delete my account and data</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
