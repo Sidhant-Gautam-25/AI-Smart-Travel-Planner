@@ -6,6 +6,7 @@ The AI Smart Travel Planner helps users explore destinations, discover suitable 
 
 The project combines Artificial Intelligence concepts, algorithmic problem-solving, backend development, database management, and frontend technologies in one integrated application.
 
+live website :- https://ai-smart-travel-planner-9pmu.onrender.com
 ---
 
 ## Table of Contents
